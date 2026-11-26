@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SyncLocalCloud.Application/SyncLocalCloud.Application.csproj" />
+    <Project Path="src/SyncLocalCloud.DesktopHost/SyncLocalCloud.DesktopHost.csproj" />
+    <Project Path="src/SyncLocalCloud.Domain/SyncLocalCloud.Domain.csproj" />
+    <Project Path="src/SyncLocalCloud.Infrastructure/SyncLocalCloud.Infrastructure.csproj" />
+    <Project Path="src/SyncLocalCloud.Mobile/SyncLocalCloud.Mobile.csproj" />
+  </Folder>
+</Solution>
