@@ -1,5 +1,4 @@
 ﻿using SyncLocalCloud.Domain.Common;
-using SyncLocalCloud.Domain.Enum;
 using SyncLocalCloud.Domain.Enums;
 
 namespace SyncLocalCloud.Domain.Entities;

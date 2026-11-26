@@ -1,4 +1,4 @@
-﻿namespace SyncLocalCloud.Domain.Enum;
+﻿namespace SyncLocalCloud.Domain.Enums;
 
 public enum DevicePlatform
 {
