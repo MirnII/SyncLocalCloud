@@ -1,0 +1,29 @@
+<Window x:Class="SyncLocalCloud.DesktopHost.QrInviteWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Привязка телефона по QR-коду"
+        Height="470" Width="390"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        Background="White"
+        FontFamily="Segoe UI">
+    <StackPanel Margin="24" HorizontalAlignment="Center">
+        <TextBlock x:Name="TitleLabel" Text="Подключение телефона" FontSize="19" FontWeight="SemiBold"
+                   Foreground="#0F172A" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+        <TextBlock Text="Откройте SyncLocalCloud на телефоне и наведите камеру на этот QR-код"
+                   TextWrapping="Wrap" TextAlignment="Center" Foreground="#64748B" FontSize="13" Margin="0,0,0,16"/>
+
+        <Border BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="12" Padding="12" Background="#F8FAFC" HorizontalAlignment="Center">
+            <Image x:Name="QrImage" Width="230" Height="230" Stretch="Uniform"/>
+        </Border>
+
+        <TextBlock x:Name="ExpiryLabel" Text="Код действителен 5 минут (одноразовый)"
+                   Foreground="#2563EB" FontSize="12" FontWeight="SemiBold"
+                   HorizontalAlignment="Center" Margin="0,14,0,4"/>
+        <TextBlock x:Name="ServerUrlLabel" Text="http://192.168.1.4:5080"
+                   Foreground="#94A3B8" FontSize="11" HorizontalAlignment="Center" Margin="0,0,0,16"/>
+
+        <Button Content="Закрыть" Click="OnCloseClick" Width="130" Height="34"
+                Background="#0F172A" Foreground="White" BorderThickness="0" Cursor="Hand"/>
+    </StackPanel>
+</Window>
