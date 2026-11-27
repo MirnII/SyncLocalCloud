@@ -2,6 +2,6 @@
 
 public interface IFileSyncSuppressionTracker
 {
-    IDisposable Suppress(Guid userId, string normalizedRelativePath);
-    bool IsSuppressed(Guid userId, string normalizedRelativePath);
+    IDisposable Suppress(string subspaceRootRelativePath, string normalizedRelativePath);
+    bool IsSuppressed(string subspaceRootRelativePath, string normalizedRelativePath);
 }

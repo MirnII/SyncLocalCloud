@@ -7,11 +7,10 @@ public enum DiskChangeKind
 }
 
 public sealed record DiskFileChangedEvent(
-    Guid UserId,
+    string SubspaceRootRelativePath,
     string NormalizedRelativePath,
     DiskChangeKind Kind,
     DateTimeOffset DetectedAtUtc);
-
 
 public interface IDiskChangeHandler
 {

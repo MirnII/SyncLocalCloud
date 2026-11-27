@@ -7,16 +7,16 @@ public sealed class FileSyncSuppressionTracker : IFileSyncSuppressionTracker
 {
     private readonly ConcurrentDictionary<string, int> _suppressedCounts = new(StringComparer.OrdinalIgnoreCase);
 
-    public IDisposable Suppress(Guid userId, string normalizedRelativePath)
+    public IDisposable Suppress(string subspaceRootRelativePath, string normalizedRelativePath)
     {
-        var key = BuildKey(userId, normalizedRelativePath);
+        var key = BuildKey(subspaceRootRelativePath, normalizedRelativePath);
         _suppressedCounts.AddOrUpdate(key, 1, static (_, current) => current + 1);
         return new SuppressionScope(this, key);
     }
 
-    public bool IsSuppressed(Guid userId, string normalizedRelativePath)
+    public bool IsSuppressed(string subspaceRootRelativePath, string normalizedRelativePath)
     {
-        var key = BuildKey(userId, normalizedRelativePath);
+        var key = BuildKey(subspaceRootRelativePath, normalizedRelativePath);
         return _suppressedCounts.TryGetValue(key, out var count) && count > 0;
     }
 
@@ -29,8 +29,8 @@ public sealed class FileSyncSuppressionTracker : IFileSyncSuppressionTracker
         }
     }
 
-    private static string BuildKey(Guid userId, string normalizedRelativePath) =>
-        $"{userId:N}:{normalizedRelativePath}";
+    private static string BuildKey(string subspaceRootRelativePath, string normalizedRelativePath) =>
+        $"{subspaceRootRelativePath:N}:{normalizedRelativePath}";
 
     private sealed class SuppressionScope(FileSyncSuppressionTracker tracker, string key) : IDisposable
     {

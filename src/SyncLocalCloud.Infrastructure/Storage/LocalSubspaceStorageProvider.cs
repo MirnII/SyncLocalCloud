@@ -38,63 +38,91 @@ public sealed class LocalSubspaceStorageProvider : IStorageProvider
 
         Directory.CreateDirectory(targetDirectory);
 
-       
-        await using var fileStream = new FileStream(
-            targetFilePath,
-            FileMode.OpenOrCreate,
-            FileAccess.Write,
-            FileShare.None,
-            bufferSize: StreamBufferSize,
-            useAsync: true);
-
-        if (offset > fileStream.Length)
+        FileStream? fileStream = null;
+        for (int attempt = 1; attempt <= 10; attempt++)
         {
-            throw new DomainException(
-                "STORAGE_INVALID_CHUNK_OFFSET",
-                $"Смещение чанка ({offset}) превышает текущий размер файла ({fileStream.Length}).");
+            try
+            {
+                fileStream = new FileStream(
+                    targetFilePath,
+                    FileMode.OpenOrCreate,
+                    FileAccess.Write,
+                    FileShare.Read,
+                    bufferSize: StreamBufferSize,
+                    useAsync: true);
+                break;
+            }
+            catch (IOException) when (attempt < 10)
+            {
+                await Task.Delay(250 * attempt, cancellationToken);
+            }
         }
 
-        fileStream.Seek(offset, SeekOrigin.Begin);
+        if (fileStream is null)
+            throw new DomainException("STORAGE_FILE_BUSY", "Файл временно проверяется системой или занят другим процессом.");
 
-        var buffer = ArrayPool<byte>.Shared.Rent(StreamBufferSize);
-        try
+        await using (fileStream)
         {
-            int bytesRead;
-            while ((bytesRead = await chunkStream.ReadAsync(buffer.AsMemory(0, StreamBufferSize), cancellationToken)) > 0)
+            if (offset > fileStream.Length)
             {
-                await fileStream.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken);
+                throw new DomainException(
+                    "STORAGE_INVALID_CHUNK_OFFSET",
+                    $"Смещение чанка ({offset}) превышает текущий размер файла ({fileStream.Length}).");
             }
 
-            await fileStream.FlushAsync(cancellationToken);
-        }
-        finally
-        {
-            ArrayPool<byte>.Shared.Return(buffer);
+            fileStream.Seek(offset, SeekOrigin.Begin);
+
+            var buffer = ArrayPool<byte>.Shared.Rent(StreamBufferSize);
+            try
+            {
+                int bytesRead;
+                while ((bytesRead = await chunkStream.ReadAsync(buffer.AsMemory(0, StreamBufferSize), cancellationToken)) > 0)
+                {
+                    await fileStream.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken);
+                }
+
+                await fileStream.FlushAsync(cancellationToken);
+            }
+            finally
+            {
+                ArrayPool<byte>.Shared.Return(buffer);
+            }
         }
     }
 
-    public Task<Stream> OpenReadAsync(
+    public async Task<Stream> OpenReadAsync(
         string subspaceRootRelativePath,
         string normalizedRelativePath,
         CancellationToken cancellationToken = default)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-
         var targetFilePath = ResolveSafePhysicalPath(subspaceRootRelativePath, normalizedRelativePath);
         if (!File.Exists(targetFilePath))
-            throw new FileNotFoundException("Запрошенный файл не найден в подпространстве пользователя.", normalizedRelativePath);
+            throw new DomainException("FILE_NOT_FOUND_ON_STORAGE", "Файл не найден в хранилище.");
 
-        
-        Stream stream = new FileStream(
-            targetFilePath,
-            FileMode.Open,
-            FileAccess.Read,
-            FileShare.Read,
-            bufferSize: StreamBufferSize,
-            useAsync: true);
+        for (int attempt = 1; attempt <= 10; attempt++)
+        {
+            try
+            {
+                Stream stream = new FileStream(
+                    targetFilePath,
+                    FileMode.Open,
+                    FileAccess.Read,
+                    FileShare.ReadWrite,
+                    bufferSize: StreamBufferSize,
+                    useAsync: true);
+                return stream;
+            }
+            catch (IOException) when (attempt < 10)
+            {
+                await Task.Delay(250 * attempt, cancellationToken);
+            }
+        }
 
-        return Task.FromResult(stream);
+        throw new DomainException("STORAGE_FILE_BUSY", "Файл временно проверяется антивирусом.");
     }
+
+
+    
 
     public Task DeleteFileAsync(
         string subspaceRootRelativePath,
@@ -140,7 +168,17 @@ public sealed class LocalSubspaceStorageProvider : IStorageProvider
         return Task.FromResult(fileInfo.Length);
     }
 
-    ///
+    public Task EnsureSubspaceExistsAsync(string subspaceRootRelativePath, CancellationToken cancellationToken = default)
+    {
+        var sampleSafeFile = ResolveSafePhysicalPath(subspaceRootRelativePath, ".keep");
+        var fullRoot = Path.GetDirectoryName(sampleSafeFile)!;
+
+        Directory.CreateDirectory(fullRoot);
+        return Task.CompletedTask;
+    }
+
+
+
     public string ResolveSafePhysicalPath(string subspaceRootRelativePath, string normalizedRelativePath)
     {
         if (string.IsNullOrWhiteSpace(subspaceRootRelativePath))
@@ -160,11 +198,15 @@ public sealed class LocalSubspaceStorageProvider : IStorageProvider
 
         if (!canonicalSubspaceRoot.StartsWith(_canonicalStorageRoot, pathComparison))
             throw new DomainException("PATH_TRAVERSAL_SUBSPACE", "Попытка выхода подпространства за пределы корневого хранилища.");
+        var invalidChars = Path.GetInvalidFileNameChars();
+        var sanitizedSegments = normalizedRelativePath
+            .Split('/', StringSplitOptions.RemoveEmptyEntries)
+            .Select(seg => new string(seg.Select(ch => invalidChars.Contains(ch) ? '_' : ch).ToArray()));
 
-        var osFileSegment = normalizedRelativePath.Replace('/', Path.DirectorySeparatorChar);
+        var osFileSegment = string.Join(Path.DirectorySeparatorChar, sanitizedSegments);
         var canonicalFullFilePath = Path.GetFullPath(Path.Combine(canonicalSubspaceRoot, osFileSegment));
 
-       
+
         if (!canonicalFullFilePath.StartsWith(canonicalSubspaceRoot, pathComparison))
             throw new DomainException("PATH_TRAVERSAL_BLOCKED", "Доступ к файлу за пределами подпространства пользователя заблокирован.");
 

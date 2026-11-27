@@ -50,7 +50,7 @@ public sealed class JwtTokenService : ITokenService
             new(JwtRegisteredClaimNames.Jti, Guid.CreateVersion7().ToString()),
             new(ClaimUserId, user.Id.ToString()),
             new(ClaimDeviceId, device.Id.ToString()),
-            new(ClaimSubspaceId, user.Subspace.Id.ToString()),
+            new(ClaimSubspaceId, (user.Subspace?.Id ?? Guid.Empty).ToString()),
             new(ClaimTypes.Name, user.Username),
             new(ClaimIsAdmin, user.IsAdmin ? "true" : "false")
         };

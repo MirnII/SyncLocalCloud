@@ -72,12 +72,11 @@ public sealed class SubspaceFileWatcherService : BackgroundService
             using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(250));
             while (await timer.WaitForNextTickAsync(stoppingToken))
             {
-                await FlushReadyEventsAsync(usersRootPath, stoppingToken);
+                await FlushReadyEventsAsync(stoppingToken);
             }
         }
         catch (OperationCanceledException)
         {
-            // Штатная остановка приложения
         }
         finally
         {
@@ -98,37 +97,36 @@ public sealed class SubspaceFileWatcherService : BackgroundService
 
     private void OnRenamed(object sender, RenamedEventArgs e)
     {
-        // Переименование моделируем атомарно как удаление старого пути + создание нового
         EnqueueRawEvent(e.OldFullPath, DiskChangeKind.Deleted);
         EnqueueRawEvent(e.FullPath, DiskChangeKind.CreatedOrModified);
     }
 
     private void OnWatcherError(object sender, ErrorEventArgs e)
     {
-        _logger.LogError(e.GetException(), "Ошибка внутреннего буфера FileSystemWatcher. Возможна потеря событий при пиковой нагрузке.");
+        _logger.LogError(e.GetException(), "Ошибка внутреннего буфера FileSystemWatcher.");
     }
 
     private void EnqueueRawEvent(string fullPath, DiskChangeKind kind)
     {
-        if (!TryParseUserAndRelativePath(fullPath, out var userId, out var relativePath))
+        if (!TryParseSubspaceAndRelativePath(fullPath, out var subspaceRootRelativePath, out var relativePath))
             return;
 
         if (IsSystemOrTemporaryFile(relativePath))
             return;
 
-        if (_suppressionTracker.IsSuppressed(userId, relativePath))
+        if (_suppressionTracker.IsSuppressed(subspaceRootRelativePath, relativePath))
             return;
 
-        var key = $"{userId:N}:{relativePath}";
+        var key = $"{subspaceRootRelativePath}:{relativePath}";
         var now = DateTimeOffset.UtcNow;
 
         _pendingEvents.AddOrUpdate(
             key,
-            _ => new PendingDiskEvent(userId, relativePath, fullPath, kind, now),
+            _ => new PendingDiskEvent(subspaceRootRelativePath, relativePath, fullPath, kind, now),
             (_, existing) => existing with { Kind = kind, LastTouchedUtc = now });
     }
 
-    private async Task FlushReadyEventsAsync(string usersRootPath, CancellationToken cancellationToken)
+    private async Task FlushReadyEventsAsync(CancellationToken cancellationToken)
     {
         if (_pendingEvents.IsEmpty)
             return;
@@ -140,14 +138,12 @@ public sealed class SubspaceFileWatcherService : BackgroundService
             if (pending.LastTouchedUtc > threshold)
                 continue;
 
-            // Игнорируем директории (отслеживаем только конкретные файлы)
             if (pending.Kind == DiskChangeKind.CreatedOrModified && Directory.Exists(pending.FullPath))
             {
                 _pendingEvents.TryRemove(key, out _);
                 continue;
             }
 
-            // Если файл создан/изменён, но всё ещё заблокирован процессом (например, копируется в Проводнике) — ждём следующий тик
             if (pending.Kind == DiskChangeKind.CreatedOrModified && File.Exists(pending.FullPath) && IsFileLocked(pending.FullPath))
             {
                 continue;
@@ -156,7 +152,7 @@ public sealed class SubspaceFileWatcherService : BackgroundService
             if (!_pendingEvents.TryRemove(key, out var readyEvent))
                 continue;
 
-            if (_suppressionTracker.IsSuppressed(readyEvent.UserId, readyEvent.NormalizedRelativePath))
+            if (_suppressionTracker.IsSuppressed(readyEvent.SubspaceRootRelativePath, readyEvent.NormalizedRelativePath))
                 continue;
 
             try
@@ -167,7 +163,7 @@ public sealed class SubspaceFileWatcherService : BackgroundService
                 {
                     await handler.HandleAsync(
                         new DiskFileChangedEvent(
-                            readyEvent.UserId,
+                            readyEvent.SubspaceRootRelativePath,
                             readyEvent.NormalizedRelativePath,
                             readyEvent.Kind,
                             readyEvent.LastTouchedUtc),
@@ -176,14 +172,15 @@ public sealed class SubspaceFileWatcherService : BackgroundService
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                _logger.LogError(ex, "Ошибка обработки события диска для {UserId}/{Path}", readyEvent.UserId, readyEvent.NormalizedRelativePath);
+                _logger.LogError(ex, "Ошибка обработки события диска для {Subspace}/{Path}",
+                    readyEvent.SubspaceRootRelativePath, readyEvent.NormalizedRelativePath);
             }
         }
     }
 
-    private bool TryParseUserAndRelativePath(string fullPath, out Guid userId, out string normalizedRelativePath)
+    private bool TryParseSubspaceAndRelativePath(string fullPath, out string subspaceRootRelativePath, out string normalizedRelativePath)
     {
-        userId = Guid.Empty;
+        subspaceRootRelativePath = string.Empty;
         normalizedRelativePath = string.Empty;
 
         var usersRoot = Path.GetFullPath(Path.Combine(_storageOptions.StorageRootPath, "users"))
@@ -198,10 +195,8 @@ public sealed class SubspaceFileWatcherService : BackgroundService
         if (firstSlash <= 0 || firstSlash == subPath.Length - 1)
             return false;
 
-        var userIdSegment = subPath[..firstSlash];
-        if (!Guid.TryParseExact(userIdSegment, "N", out userId))
-            return false;
-
+        var folderSegment = subPath[..firstSlash];
+        subspaceRootRelativePath = $"users/{folderSegment}";
         normalizedRelativePath = subPath[(firstSlash + 1)..];
         return !string.IsNullOrWhiteSpace(normalizedRelativePath);
     }
@@ -249,7 +244,7 @@ public sealed class SubspaceFileWatcherService : BackgroundService
     }
 
     private sealed record PendingDiskEvent(
-        Guid UserId,
+        string SubspaceRootRelativePath,
         string NormalizedRelativePath,
         string FullPath,
         DiskChangeKind Kind,

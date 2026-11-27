@@ -34,8 +34,8 @@ public sealed class UserAccount : BaseEntity
             IsActive = true
         };
 
-        account.Subspace = UserSubspace.CreateForUser(account.Id, initialQuotaBytes);
-        account.Subscription = SubscriptionPlan.CreateFree(account.Id);
+        var subspace = UserSubspace.CreateForUser(account.Id, account.Username, initialQuotaBytes);
+        account.Subspace = subspace;
 
         return account;
     }

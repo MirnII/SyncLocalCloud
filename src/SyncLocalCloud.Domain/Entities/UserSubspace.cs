@@ -11,18 +11,31 @@ public sealed class UserSubspace : BaseEntity
 
     private UserSubspace() { }
 
-    internal static UserSubspace CreateForUser(Guid userId, long allocatedQuotaBytes)
+    public static UserSubspace CreateForUser(Guid userId, string username, long allocatedQuotaBytes)
     {
-        if (allocatedQuotaBytes <= 0)
-            throw new DomainException("SUBSPACE_INVALID_QUOTA", "Выделенная квота подпространства должна быть больше 0 байт.");
-
+        var safeFolderName = SanitizeDirectoryName(username);
         return new UserSubspace
         {
             UserId = userId,
-            RootRelativePath = $"users/{userId:N}",
-            AllocatedQuotaBytes = allocatedQuotaBytes,
-            UsedBytes = 0
+            RootRelativePath = $"users/{safeFolderName}",
+            AllocatedQuotaBytes = allocatedQuotaBytes
         };
+    }
+    private static string SanitizeDirectoryName(string rawName)
+    {
+        if (string.IsNullOrWhiteSpace(rawName))
+            throw new DomainException("SUBSPACE_INVALID_NAME", "Имя папки пользователя не может быть пустым.");
+
+        var invalidChars = Path.GetInvalidFileNameChars();
+        var cleaned = new string(rawName.Trim()
+            .Select(ch => invalidChars.Contains(ch) || ch == '.' ? '_' : ch)
+            .ToArray())
+            .Trim('_');
+
+        if (string.IsNullOrWhiteSpace(cleaned))
+            throw new DomainException("SUBSPACE_INVALID_NAME", "Имя пользователя содержит только недопустимые символы.");
+
+        return cleaned;
     }
 
     /// <summary>

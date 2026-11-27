@@ -11,6 +11,10 @@ public interface IStorageProvider
         Stream chunkStream,
         CancellationToken cancellationToken = default);
 
+    Task EnsureSubspaceExistsAsync(
+        string subspaceRootRelativePath,
+        CancellationToken cancellationToken = default);
+
     Task<Stream> OpenReadAsync(
         string subspaceRootRelativePath,
         string normalizedRelativePath,
