@@ -1,0 +1,142 @@
+﻿<ContentPage x:Class="SyncLocalCloud.MobileClient.MainPage"
+             Title="SyncLocalCloud"
+             BackgroundColor="#F3F5F9">
+
+    <Grid RowDefinitions="Auto,*" Padding="16" RowSpacing="12">
+
+        <!-- Шапка со счётчиком: Синхронизировано / Всего -->
+        <Border Grid.Row="0" BackgroundColor="#1E293B" StrokeShape="RoundRectangle 12" Padding="16">
+            <VerticalStackLayout Spacing="6">
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label Text="SyncLocalCloud" TextColor="White" FontSize="20" FontAttributes="Bold" VerticalOptions="Center"/>
+                    <Button x:Name="LogoutButton"
+                            Grid.Column="1"
+                            Text="Выйти"
+                            IsVisible="False"
+                            Clicked="OnLogoutClicked"
+                            BackgroundColor="#334155"
+                            TextColor="White"
+                            FontSize="12"
+                            HeightRequest="32"
+                            Padding="10,0"/>
+                </Grid>
+
+                <Label x:Name="ConnectionStatusLabel" Text="Статус: Не подключено" TextColor="#94A3B8" FontSize="12"/>
+                <Label x:Name="SyncCounterLabel" Text="Синхронизировано файлов: 0 / 0" TextColor="#38BDF8" FontSize="15" FontAttributes="Bold"/>
+                <ProgressBar x:Name="SyncProgressBar" Progress="0" ProgressColor="#38BDF8" BackgroundColor="#334155"/>
+                <Label x:Name="SubStatusLabel" Text="Готов к работе" TextColor="#CBD5E1" FontSize="11" LineBreakMode="TailTruncation"/>
+            </VerticalStackLayout>
+        </Border>
+
+        <!-- Экран входа (показывается только если устройство не привязано) -->
+        <ScrollView x:Name="LoginCard" Grid.Row="1">
+            <Border BackgroundColor="White" StrokeShape="RoundRectangle 12" Padding="16" Stroke="#E2E8F0" VerticalOptions="Start">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Подключение к ПК-серверу" FontSize="17" FontAttributes="Bold" TextColor="#0F172A"/>
+
+                    <Button Text="📷 Сканировать QR-код с ПК"
+                            Clicked="OnOpenQrScannerClicked"
+                            BackgroundColor="#2563EB"
+                            TextColor="White"
+                            FontAttributes="Bold"
+                            CornerRadius="10"
+                            HeightRequest="50"/>
+
+                    <Label Text="или подключиться вручную:" FontSize="12" TextColor="#64748B" HorizontalTextAlignment="Center"/>
+
+                    <Entry x:Name="ServerUrlEntry"
+                           Placeholder="Адрес сервера (например, http://192.168.1.4:5080)"
+                           Text="http://192.168.1.4:5080"
+                           Keyboard="Url"
+                           TextColor="#0F172A"/>
+
+                    <Entry x:Name="UsernameEntry"
+                           Placeholder="Логин"
+                           TextColor="#0F172A"/>
+
+                    <Entry x:Name="PasswordEntry"
+                           Placeholder="Пароль"
+                           IsPassword="True"
+                           TextColor="#0F172A"/>
+
+                    <Button Text="Войти по логину и паролю"
+                            Clicked="OnLoginClicked"
+                            BackgroundColor="#E2E8F0"
+                            TextColor="#0F172A"
+                            CornerRadius="8"
+                            HeightRequest="44"/>
+                </VerticalStackLayout>
+            </Border>
+        </ScrollView>
+
+        <!-- Рабочее поле: Проводник по папкам локального облака -->
+        <Border x:Name="ExplorerCard" Grid.Row="1" IsVisible="False" BackgroundColor="White" StrokeShape="RoundRectangle 12" Padding="12" Stroke="#E2E8F0">
+            <Grid RowDefinitions="Auto,Auto,*" RowSpacing="10">
+
+                <!-- Верхняя панель навигации проводника -->
+                <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                    <Button x:Name="BackFolderButton"
+                            Grid.Column="0"
+                            Text="⬅ Назад"
+                            IsEnabled="False"
+                            Clicked="OnNavigateUpClicked"
+                            BackgroundColor="#E2E8F0"
+                            TextColor="#0F172A"
+                            FontSize="12"
+                            HeightRequest="36"
+                            Padding="10,0"/>
+
+                    <Label x:Name="CurrentPathLabel"
+                           Grid.Column="1"
+                           Text="📁 Облако (Корень)"
+                           FontSize="14"
+                           FontAttributes="Bold"
+                           TextColor="#0F172A"
+                           VerticalOptions="Center"
+                           LineBreakMode="TailTruncation"/>
+
+                    <Button Grid.Column="2"
+                            Text="⚙️ Папки"
+                            Clicked="OnConfigureFoldersClicked"
+                            BackgroundColor="#2563EB"
+                            TextColor="White"
+                            FontSize="12"
+                            HeightRequest="36"
+                            Padding="10,0"/>
+                </Grid>
+
+                <!-- Разделитель -->
+                <BoxView Grid.Row="1" HeightRequest="1" Color="#E2E8F0"/>
+
+                <!-- Список папок и файлов -->
+                <RefreshView x:Name="ExplorerRefreshView" Grid.Row="2" Refreshing="OnExplorerRefreshing">
+                    <CollectionView x:Name="CloudItemsCollectionView"
+                                    SelectionMode="Single"
+                                    SelectionChanged="OnCloudItemSelected">
+                        <CollectionView.EmptyView>
+                            <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Padding="24" Spacing="6">
+                                <Label Text="Папка пуста" FontSize="15" FontAttributes="Bold" TextColor="#64748B" HorizontalTextAlignment="Center"/>
+                                <Label Text="Потяните вниз для обновления" FontSize="12" TextColor="#94A3B8" HorizontalTextAlignment="Center"/>
+                            </VerticalStackLayout>
+                        </CollectionView.EmptyView>
+
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid ColumnDefinitions="36,*,Auto" ColumnSpacing="10" Padding="4,10">
+                                    <Label Grid.Column="0" Text="{Binding Icon}" FontSize="22" VerticalOptions="Center" HorizontalTextAlignment="Center"/>
+                                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                                        <Label Text="{Binding Name}" FontSize="15" FontAttributes="Bold" TextColor="#0F172A" LineBreakMode="TailTruncation"/>
+                                        <Label Text="{Binding Subtitle}" FontSize="12" TextColor="#64748B"/>
+                                    </VerticalStackLayout>
+                                    <Label Grid.Column="2" Text="{Binding ActionHint}" FontSize="14" TextColor="#94A3B8" VerticalOptions="Center"/>
+                                </Grid>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </RefreshView>
+
+            </Grid>
+        </Border>
+
+    </Grid>
+</ContentPage>

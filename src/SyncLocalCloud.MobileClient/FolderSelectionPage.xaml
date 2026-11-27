@@ -1,0 +1,60 @@
+<ContentPage x:Class="SyncLocalCloud.MobileClient.FolderSelectionPage"
+             Title="Выбор папок синхронизации"
+             BackgroundColor="#F3F5F9">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="16">
+
+            <Border BackgroundColor="#1E293B" StrokeShape="RoundRectangle 12" Padding="16">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Что синхронизировать с ПК?" TextColor="White" FontSize="20" FontAttributes="Bold"/>
+                    <Label Text="Выбранные папки будут автоматически созданы в вашем хранилище на компьютере."
+                           TextColor="#94A3B8" FontSize="13"/>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Информация об автоматической папке ПК -->
+            <Border BackgroundColor="#EFF6FF" StrokeShape="RoundRectangle 12" Padding="14" Stroke="#BFDBFE">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="💻 Папка «Файлы ПК (Компьютер)» создана автоматически"
+                           FontSize="14" FontAttributes="Bold" TextColor="#1E40AF"/>
+                    <Label x:Name="ComputerFolderPathLabel"
+                           Text="Путь: ..."
+                           FontSize="12" TextColor="#3B82F6"/>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Список категорий папок с переключателями -->
+            <Border BackgroundColor="White" StrokeShape="RoundRectangle 12" Padding="14" Stroke="#E2E8F0">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Папки на этом телефоне" FontSize="16" FontAttributes="Bold" TextColor="#0F172A"/>
+
+                    <CollectionView x:Name="FoldersCollectionView" SelectionMode="None">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid ColumnDefinitions="*,Auto" Padding="0,8">
+                                    <VerticalStackLayout Grid.Column="0" VerticalOptions="Center" Spacing="2">
+                                        <Label Text="{Binding DisplayName}" FontSize="15" FontAttributes="Bold" TextColor="#0F172A"/>
+                                        <Label Text="{Binding RemoteSubspaceFolder, StringFormat='На ПК: {0}'}" FontSize="12" TextColor="#2563EB"/>
+                                        <Label Text="{Binding LocalDevicePath}" FontSize="11" TextColor="#94A3B8" LineBreakMode="TailTruncation"/>
+                                    </VerticalStackLayout>
+                                    <Switch Grid.Column="1" IsToggled="{Binding IsEnabled}" OnColor="#2563EB" VerticalOptions="Center"/>
+                                </Grid>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </VerticalStackLayout>
+            </Border>
+
+            <Button x:Name="SaveFoldersButton"
+                    Text="Сохранить и создать папки на ПК"
+                    Clicked="OnSaveFoldersClicked"
+                    BackgroundColor="#16A34A"
+                    TextColor="White"
+                    FontAttributes="Bold"
+                    CornerRadius="10"
+                    HeightRequest="48"/>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

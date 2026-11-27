@@ -1,0 +1,97 @@
+<ContentPage x:Class="SyncLocalCloud.MobileClient.QrScannerPage"
+             Title="Сканер QR-кода"
+             BackgroundColor="Black">
+
+    <Grid>
+        <!-- Слой 1: Полноэкранное видео с камеры (добавляется программно после выдачи прав) -->
+        <ContentView x:Name="CameraHost"
+                     HorizontalOptions="Fill"
+                     VerticalOptions="Fill"/>
+
+        <!-- Слой 2: Тёмная маска с прозрачным квадратным окном 260x260 по центру -->
+        <Grid RowDefinitions="*,260,*" ColumnDefinitions="*,260,*" InputTransparent="True">
+            <!-- Верхняя тёмная область -->
+            <BoxView Grid.Row="0" Grid.ColumnSpan="3" Color="#99000000"/>
+            <!-- Левая тёмная область -->
+            <BoxView Grid.Row="1" Grid.Column="0" Color="#99000000"/>
+            <!-- Правая тёмная область -->
+            <BoxView Grid.Row="1" Grid.Column="2" Color="#99000000"/>
+            <!-- Нижняя тёмная область -->
+            <BoxView Grid.Row="2" Grid.ColumnSpan="3" Color="#99000000"/>
+
+            <!-- Центральный прозрачный квадрат с уголками и бегущей линией -->
+            <Grid Grid.Row="1" Grid.Column="1" WidthRequest="260" HeightRequest="260">
+                <!-- Верхний левый уголок -->
+                <BoxView Color="#38BDF8" WidthRequest="34" HeightRequest="4" HorizontalOptions="Start" VerticalOptions="Start"/>
+                <BoxView Color="#38BDF8" WidthRequest="4" HeightRequest="34" HorizontalOptions="Start" VerticalOptions="Start"/>
+
+                <!-- Верхний правый уголок -->
+                <BoxView Color="#38BDF8" WidthRequest="34" HeightRequest="4" HorizontalOptions="End" VerticalOptions="Start"/>
+                <BoxView Color="#38BDF8" WidthRequest="4" HeightRequest="34" HorizontalOptions="End" VerticalOptions="Start"/>
+
+                <!-- Нижний левый уголок -->
+                <BoxView Color="#38BDF8" WidthRequest="34" HeightRequest="4" HorizontalOptions="Start" VerticalOptions="End"/>
+                <BoxView Color="#38BDF8" WidthRequest="4" HeightRequest="34" HorizontalOptions="Start" VerticalOptions="End"/>
+
+                <!-- Нижний правый уголок -->
+                <BoxView Color="#38BDF8" WidthRequest="34" HeightRequest="4" HorizontalOptions="End" VerticalOptions="End"/>
+                <BoxView Color="#38BDF8" WidthRequest="4" HeightRequest="34" HorizontalOptions="End" VerticalOptions="End"/>
+
+                <!-- Анимированная линия сканирования -->
+                <BoxView x:Name="LaserLine"
+                         Color="#38BDF8"
+                         HeightRequest="2"
+                         Margin="12,0"
+                         VerticalOptions="Start"
+                         Opacity="0.85"/>
+            </Grid>
+        </Grid>
+
+        <!-- Слой 3: Элементы управления поверх маски -->
+        <Grid RowDefinitions="Auto,*,Auto" Padding="20,24">
+
+            <!-- Верхняя панель -->
+            <VerticalStackLayout Grid.Row="0" Spacing="6">
+                <Label Text="Сканирование QR-кода"
+                       TextColor="White"
+                       FontSize="20"
+                       FontAttributes="Bold"
+                       HorizontalTextAlignment="Center"/>
+                <Label Text="Наведите рамку на QR-код в окне SyncLocalCloud на ПК"
+                       TextColor="#CBD5E1"
+                       FontSize="13"
+                       HorizontalTextAlignment="Center"/>
+            </VerticalStackLayout>
+
+            <!-- Нижняя панель: статус, фонарик и ручной ввод -->
+            <VerticalStackLayout Grid.Row="2" Spacing="12">
+                <Label x:Name="ScannerStatusLabel"
+                       Text="Запрос доступа к камере..."
+                       TextColor="#38BDF8"
+                       FontSize="14"
+                       FontAttributes="Bold"
+                       HorizontalTextAlignment="Center"/>
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    <Button x:Name="TorchButton"
+                            Grid.Column="0"
+                            Text="🔦 Фонарик"
+                            Clicked="OnToggleTorchClicked"
+                            BackgroundColor="#334155"
+                            TextColor="White"
+                            CornerRadius="12"
+                            HeightRequest="46"/>
+
+                    <Button Grid.Column="1"
+                            Text="Ввести вручную"
+                            Clicked="OnManualEntryClicked"
+                            BackgroundColor="#1E293B"
+                            TextColor="White"
+                            CornerRadius="12"
+                            HeightRequest="46"/>
+                </Grid>
+            </VerticalStackLayout>
+
+        </Grid>
+    </Grid>
+</ContentPage>
